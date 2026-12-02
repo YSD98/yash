@@ -1,0 +1,45 @@
+name: Deploy to GitHub Pages
+
+# Builds the site from `Main` and publishes the contents of dist/ to the `gh-pages` branch.
+on:
+  push:
+    branches: [Main]
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+permissions:
+  contents: write # needed to push to the gh-pages branch
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node (version from .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish dist/ to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: gh-pages
+          force_orphan: true # keep gh-pages as a single clean commit
+          commit_message: 'deploy: ${{ github.sha }}'

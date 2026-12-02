@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+.vite
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Local env files (never commit secrets — the repo is public)
+.env
+.env.*
+*.local
+
+# Raw 3D source files: only optimised GLBs in public/models/ are committed
+MyModel/
+*.blend1
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+desktop.ini
