@@ -282,14 +282,15 @@ interface WorldDefinition {
 
 ### 4.4 Navigation, input and transitions
 - The page itself never scrolls (`overflow: hidden`, fixed full-screen canvas).
-- **Input sources produce abstract actions:** `next`, `prev`, `select`, `back`, `skip`.
+- **Input sources produce abstract actions:** `next`, `prev`, `select`, `back`, `skip`, plus directions (↑ ↓ ← →).
+- **Rule (decided 2026-12-03):** only the mouse wheel, the ↑/↓ keys and vertical swipes move to the next or previous section. Sideways input (←/→, sideways swipes and trackpad scrolls) only moves between items. Page Up/Down, Space and Home/End do nothing.
 
   | Source | Mapping |
   |---|---|
-  | Mouse wheel or trackpad | The delta builds up until it passes a threshold, so trackpad inertia counts as one step |
-  | Touch | A swipe of at least 50 px (axis remapped when the app is rotated); a tap selects |
-  | Keyboard | Arrows, PageUp/PageDown and Space; Enter selects; Esc or Backspace goes back; `1`/`2`/`3` pick a category |
-  | **Gamepad API** | D-pad or left stick for next/previous, A to select, B to go back. Works with Xbox, PlayStation and other standard-mapped pads |
+  | Mouse wheel or trackpad | Vertical: next/previous. The delta builds up until it passes a threshold, so trackpad inertia counts as one step. Sideways trackpad scrolling acts like ←/→ |
+  | Touch | A swipe of at least 50 px (axis remapped when the app is rotated). Up or down: next/previous; left or right: like ←/→. A tap selects |
+  | Keyboard | ↑/↓: next/previous (in About, through the questions first); ←/→: items; Enter selects; Esc or Backspace goes back; `1`–`9` pick an item |
+  | **Gamepad API** | D-pad or left stick like the arrow keys, A to select, B to go back, Start to skip the intro. Works with Xbox, PlayStation and other standard-mapped pads |
   | Pointer | Clicks on 3D objects, the nav dots, and the buttons on the HUD device models |
   | URL hash | Deep links |
 
@@ -298,11 +299,11 @@ interface WorldDefinition {
   | Context | next / prev | select | back |
   |---|---|---|---|
   | Section view | Next / previous section | Hovered or focused object | n/a |
-  | Projects hub | Next / previous section | Dive into the category | n/a |
+  | Projects hub | Next / previous section (←/→ move the category highlight) | Dive into the category | n/a |
   | Hologram space | Next / previous item (Web: slide, then project); past the end, back to the hub | Open the item's link | Back to the hub |
-  | Wall of fame overview | Next / previous section | Focus the frame | n/a |
+  | Wall of fame overview | Next / previous section (←/→ move the frame highlight) | Focus the frame | n/a |
   | Frame focused | Next / previous experience frame | Open the company link | Back to the overview |
-  | About (dialogue) | Wheel / swipe / PageUp / PageDown: next / previous section. Up/Down arrows and D-pad: move through the choices | Ask the highlighted question, or skip the typing / turn the page | n/a ("Thanks, that's all" moves on) |
+  | About (dialogue) | Wheel / swipe: next / previous section. ↑/↓ and D-pad: move through the choices, then on to the previous / next section past either end | Ask the highlighted question, or skip the typing / turn the page | n/a ("Thanks, that's all" moves on) |
   | Contact (tablet held out) | Next / previous section | Take the tablet | n/a |
   | Tablet focused | n/a | The focused button on the tablet | Hand the tablet back |
   | Intro playing | Skip | Skip | n/a |

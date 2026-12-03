@@ -3,3 +3,4 @@ node_modules
 MyModel
 package-lock.json
 *.md
+.tmp

@@ -1,38 +1,39 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* App styles. Theme colours, the base reset and the shell live in src/loader/loader.css,
+   which loads first. */
 
-html,
-body,
-#root {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden; /* the page never scrolls; input drives the 3D scene */
-  background: #0f1115;
-  color: #e6e8ee;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  overscroll-behavior: none;
-  touch-action: none;
-}
-
+/* Temporary greybox readout (phase 2), at the top so the HUD controls at the bottom stay clear. */
 .phase-badge {
-  position: fixed;
+  position: absolute;
   left: 50%;
-  bottom: 24px;
+  top: 12px;
   transform: translateX(-50%);
-  padding: 8px 14px;
+  max-width: 80cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 13px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
   letter-spacing: 0.02em;
+  white-space: nowrap;
   pointer-events: none;
   user-select: none;
+}
+
+.debug-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffcdc6;
+  font:
+    11px/1.45 ui-monospace,
+    Consolas,
+    monospace;
+  pointer-events: none;
+  z-index: 5;
 }

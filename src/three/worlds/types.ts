@@ -1,0 +1,46 @@
+import type { ComponentType } from 'react'
+import type { HoloCategory, SectionId } from '../../config/sections'
+
+export type Vec3 = [number, number, number]
+
+export interface CameraPose {
+  position: Vec3
+  target: Vec3
+}
+
+/** Where the avatar waits in a view. rotationY 0 faces +z. */
+export interface AvatarSpot {
+  position: Vec3
+  rotationY: number
+  seated: boolean
+}
+
+/** A picture frame on a wall. `normal` points out of the wall, towards the viewer. */
+export interface FrameSlot {
+  position: Vec3
+  size: [number, number]
+  normal: Vec3
+}
+
+/**
+ * The swappable world contract (plan §4.3). The camera rig, the avatar and the section
+ * content only use these anchors, never the world's furniture, so a new environment is a
+ * new folder in worlds/ plus a one-line change in config/activeWorld.ts.
+ * Later (phase 5) the anchors come from named empties in the world's GLB.
+ */
+export interface WorldDefinition {
+  id: string
+  /** The environment: room, furniture and props. */
+  Component: ComponentType
+  /** The door intro: the camera starts here, then passes through these points. */
+  intro: { start: CameraPose; through: Vec3[] }
+  anchors: Record<SectionId, { camera: CameraPose; avatar: AvatarSpot }>
+  /** The hologram category icons over the coffee table; the camera dives into them. */
+  hubIcons: Record<HoloCategory, Vec3>
+  /** The three project spaces, far from the office in the same scene. */
+  holoSpaces: Record<HoloCategory, { origin: Vec3; camera: CameraPose }>
+  /** Wall-of-fame slots for experience frames, in content order. */
+  experienceFrames: (count: number) => FrameSlot[]
+  /** The tablet the avatar holds out in Contact, and the close-up when the visitor takes it. */
+  tablet: { position: Vec3; focus: CameraPose }
+}

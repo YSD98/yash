@@ -1,37 +1,52 @@
-import { useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import type { Mesh } from 'three'
+import { Suspense } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { activeWorld } from '../config/activeWorld'
+import { showUnsupported } from '../shell/unsupported'
+import { useAppStore } from '../state/store'
+import { tokens } from '../theme/tokens'
+import { AvatarStandIn } from './avatar/AvatarStandIn'
+import { CameraRig } from './CameraRig'
+import { remappedPointerEvents } from './events'
+import { HoloSpaces } from './holoSpaces/HoloSpaces'
+import { HudLayer } from './hud/HudLayer'
+import { SceneReady } from './SceneReady'
 
-/** Phase 0 smoke test: a spinning cube proves React, R3F, the build and the deploy all work. */
-function SpinningCube() {
-  const mesh = useRef<Mesh>(null)
-
-  useFrame((_, delta) => {
-    if (!mesh.current) return
-    mesh.current.rotation.x += delta * 0.4
-    mesh.current.rotation.y += delta * 0.6
-  })
-
-  return (
-    <mesh ref={mesh}>
-      <boxGeometry args={[1.4, 1.4, 1.4]} />
-      <meshStandardMaterial color="#2dd4bf" roughness={0.35} metalness={0.1} />
-    </mesh>
-  )
-}
+const World = activeWorld.Component
 
 export default function Experience() {
+  const quality = useAppStore((state) => state.quality)
+  const theme = useAppStore((state) => state.theme)
+  const entered = useAppStore((state) => state.entered)
+
   return (
     <Canvas
-      camera={{ position: [0, 0, 4.5], fov: 45 }}
-      dpr={[1, 2]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      // While the loader covers the scene, draw only on demand (enough for the first frame
+      // and shader compile), leaving the CPU/GPU to the loader's particle animation.
+      frameloop={entered ? 'always' : 'demand'}
+      // offsetSize: measure the layout size, which stays correct when the app is CSS-rotated.
+      resize={{ offsetSize: true }}
+      events={remappedPointerEvents}
+      camera={{ position: activeWorld.intro.start.position, fov: 50, near: 0.05, far: 200 }}
+      dpr={quality === 'lite' ? 1 : [1, 2]}
+      gl={{ antialias: quality !== 'lite', powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (event) => {
+          event.preventDefault()
+          showUnsupported('context-lost')
+        })
+      }}
     >
-      <color attach="background" args={['#0f1115']} />
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[3, 4, 5]} intensity={2} />
-      <pointLight position={[-4, -2, -3]} intensity={20} color="#8b5cf6" />
-      <SpinningCube />
+      <color attach="background" args={[tokens[theme].bg]} />
+
+      <Suspense fallback={null}>
+        <World />
+        <HoloSpaces />
+        <AvatarStandIn />
+        <SceneReady />
+      </Suspense>
+
+      <CameraRig />
+      <HudLayer />
     </Canvas>
   )
 }

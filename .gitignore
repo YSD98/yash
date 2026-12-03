@@ -26,3 +26,6 @@ MyModel/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local test output (screenshots, headless browser profile)
+.tmp/

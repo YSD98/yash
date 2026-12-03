@@ -1,0 +1,500 @@
+/* Loaded first (with the loader), so it also holds the global theme colours and the shell. */
+
+/* ---- Theme -------------------------------------------------------------------------- */
+:root,
+html[data-theme='dark'] {
+  --bg: #0f1115;
+  --fg: #e6e8ee;
+  --muted: #8a90a0;
+  --accent: #ff9a8b;
+  --accent-fg: #3a1210;
+  --panel: rgba(255, 255, 255, 0.05);
+  --border: rgba(255, 255, 255, 0.12);
+  --warn: #fbbf24;
+  --danger: #f87171;
+  color-scheme: dark;
+}
+
+html[data-theme='light'] {
+  --bg: #f4f1ea;
+  --fg: #1d2330;
+  --muted: #5f6675;
+  --accent: #c8544c;
+  --accent-fg: #ffffff;
+  --panel: rgba(0, 0, 0, 0.04);
+  --border: rgba(0, 0, 0, 0.12);
+  --warn: #b45309;
+  --danger: #b91c1c;
+  color-scheme: light;
+}
+
+/* ---- Base --------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* the page never scrolls; input drives the 3D scene */
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Shell: the whole app; rotated 90° on phones held in portrait (plan §4.5) ------- */
+#shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container: shell / size;
+}
+
+html[data-rotated] #shell {
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  transform: rotate(90deg) translateY(-100%);
+  transform-origin: top left;
+}
+
+#root {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- Buttons ------------------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+}
+
+.btn:focus-visible,
+.chip:focus-visible,
+.loader__enter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.btn--small {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* ---- Loader ------------------------------------------------------------------------- */
+.loader {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--bg);
+  color: var(--fg);
+  transition: opacity 0.7s ease;
+  user-select: none;
+}
+
+.loader.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader__particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hidden until the loader script has set up rotation and theme (avoids a jump). */
+.loader__ui {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+html[data-shell-ready] .loader__ui {
+  opacity: 1;
+}
+
+.loader__ui > * {
+  pointer-events: auto;
+}
+
+.loader__center {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translateX(-50%);
+  width: min(520px, 86cqw);
+  text-align: center;
+}
+
+.loader__title {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.loader__progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.loader__bar {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s ease;
+}
+
+.loader__progress.is-complete {
+  opacity: 0.4;
+}
+
+.loader__status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.loader__percent {
+  font-variant-numeric: tabular-nums;
+}
+
+.loader__notice {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.loader__notice p {
+  margin: 0;
+}
+
+.loader__notice--warn {
+  border-color: var(--warn);
+}
+
+.loader__notice--error {
+  border-color: var(--danger);
+}
+
+.loader__notice-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.loader__enter {
+  margin-top: 18px;
+  padding: 12px 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  animation: enter-pulse 2s ease-in-out infinite;
+}
+
+@keyframes enter-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+.loader__hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Build log (bottom left) and terminal (bottom right) */
+.loader__log,
+.loader__terminal {
+  position: absolute;
+  bottom: 20px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.loader__log {
+  left: 24px;
+  width: min(360px, 38cqw);
+  color: var(--muted);
+}
+
+.log__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.log__state--ok {
+  color: var(--accent);
+}
+
+.log__state--fail {
+  color: var(--danger);
+}
+
+.loader__terminal {
+  right: 24px;
+  width: min(400px, 42cqw);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  user-select: text;
+}
+
+.terminal__output {
+  min-height: 3em;
+  max-height: 14em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal__cmd {
+  color: var(--accent);
+}
+
+.terminal__form {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.terminal__prompt {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.terminal__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  caret-color: var(--accent);
+}
+
+.terminal__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Narrow, tall windows: stack the terminal under the centre, hide the log. */
+@container shell (max-width: 760px) {
+  .loader__log {
+    display: none;
+  }
+  .loader__terminal {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 92cqw;
+  }
+}
+
+/* Short screens (phones in landscape): two columns under the name, no build log.
+   Comes after the narrow rule so it wins on small landscape phones. */
+@container shell (max-height: 520px) {
+  .loader__log {
+    display: none;
+  }
+  .loader__center {
+    top: 54%;
+    left: 27cqw;
+    width: min(380px, 46cqw);
+  }
+  .loader__title {
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+  .loader__enter {
+    margin-top: 12px;
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  .loader__terminal {
+    top: 54%;
+    bottom: auto;
+    left: auto;
+    right: 3cqw;
+    transform: none;
+    width: min(380px, 44cqw);
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .terminal__output {
+    min-height: 1.6em;
+    max-height: 4.7em;
+  }
+  .terminal__chips {
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader__enter {
+    animation: none;
+  }
+  .loader,
+  .loader__bar,
+  .loader__ui {
+    transition: none;
+  }
+}
+
+/* ---- Unsupported-browser popup ----------------------------------------------------- */
+.unsupported {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+  overflow: auto;
+  touch-action: auto;
+}
+
+.unsupported__card {
+  width: min(760px, 100%);
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-align: center;
+}
+
+.unsupported__title {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.unsupported__reason {
+  margin: 0 0 12px;
+  color: var(--warn);
+  font-size: 14px;
+}
+
+.unsupported__text,
+.unsupported__muted {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.unsupported__pdf {
+  width: 100%;
+  height: min(60vh, 70cqh);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.unsupported__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}

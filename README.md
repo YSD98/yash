@@ -4,7 +4,7 @@ My Internet Presence
 **The Office**: an interactive 3D single-page portfolio built with React, three.js (React Three Fiber) and Vite, hosted on GitHub Pages.
 
 - Live site: https://ysd98.github.io/yash/
-- Development plan: [portfolioDevPlan.md](portfolioDevPlan.md)
+- Development plan: [plannings/portfolioDevPlan.md](plannings/portfolioDevPlan.md)
 
 ## Development
 
@@ -18,6 +18,34 @@ npm run preview    # serve the production build at http://localhost:4173/yash/
 npm run lint       # ESLint
 npm run format     # Prettier
 ```
+
+### Debug URL flags
+
+Add these to the URL (for example `http://localhost:5173/yash/?handheld&debug`):
+
+| Flag        | Effect                                                                           |
+| ----------- | -------------------------------------------------------------------------------- |
+| `?debug`    | Debug overlay (device, rotation, quality, tour position, last input); full-screen button shown on any device |
+| `?handheld` | Treat this device as a phone, so a tall, narrow window shows the rotated landscape mode |
+| `?nowebgl`  | Show the "browser not supported" popup                                           |
+| `?slow`     | Simulate a slow connection (about 15 KB/s) while the 3D app downloads            |
+| `?lite`     | Force lite mode (`?full` forces full quality)                                    |
+| `?reducedmotion` | Behave as if the visitor asked for reduced motion (camera moves become cross-fades) |
+
+Deep links work too, for example `#projects/web/web-project-two` or `#experience/company-b`.
+
+### Controls
+
+Only the mouse wheel, the ↑/↓ keys and vertical swipes move to the next or previous section. Sideways input (←/→, sideways swipes and trackpad scrolls) only moves between items: categories in the hub, frames on the wall, and projects or slides inside a project space.
+
+| Input | Sections | Items | Select / back |
+| ----- | -------- | ----- | ------------- |
+| Mouse wheel, trackpad | Scroll up or down (one step per gesture) | Sideways trackpad scroll | Click objects; the dots on the right jump to a section |
+| Touch | Swipe up (next) or down (previous) | Swipe left or right | Tap objects |
+| Keyboard | ↑ / ↓ | ← / →, 1–9 | Enter selects; Esc or Backspace goes back |
+| Gamepad | D-pad or stick up / down | D-pad or stick left / right | A selects; B goes back; Start skips the intro |
+
+In About, ↑/↓ first walk through the questions, then carry on to the previous or next section. Inside a project space or a focused frame, scrolling and swiping step through the items, and past the last one returns to the overview. Any input skips the door intro.
 
 ## Deployment
 
