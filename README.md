@@ -58,6 +58,18 @@ Everything in the 3D office is also on the page as plain HTML (`src/app/A11yMirr
 
 All text comes from `src/content/` (placeholders for now). The 3D text fonts cover Latin letters plus · – — ’ “ ” • …; avoid other symbols in content (the dev build warns about them).
 
+### The office (3D world)
+
+The office is built entirely in code with three.js, with no model files (`src/three/worlds/office/`):
+
+- `anchors.ts`: where the cameras, the avatar and the content go, plus the avatar's walking routes.
+- `props.ts`: where the furniture stands.
+- `scenery.ts`: the room, the corridor and all the static furniture, made from simple shapes and merged into one mesh per material (`StaticOffice.tsx`), so the whole room costs about twenty draw calls.
+- `parts/`: everything that moves or can be clicked: the door, city view, monitors, clocks, lamp, plants, ceiling fan, hologram icons, wall-of-fame frames, light switch and tablet.
+- `kit/`: textures and screens drawn on canvases (wood, plaster, fabric, the skyline, code on the monitor, the LED clock).
+
+The colours for day and night are in `themes.ts`. The clocks show the visitor's own local time and date. Modelled assets can replace any part later, as long as they keep the anchors.
+
 ## Deployment
 
 Every push to `Main` runs `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to the `gh-pages` branch. GitHub Pages serves that branch.

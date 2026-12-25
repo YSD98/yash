@@ -1,9 +1,9 @@
 import type { WorldDefinition } from '../types'
 import { officeLayout } from './anchors'
-import { OfficeGreybox } from './OfficeGreybox'
+import { OfficeWorld } from './OfficeWorld'
 
-/** "The Office" world. Phase 5 swaps the greybox component for the Blender office. */
+/** "The Office" world, built in code (phase 5). Swap Component to change the environment. */
 export const officeWorld: WorldDefinition = {
   ...officeLayout,
-  Component: OfficeGreybox,
+  Component: OfficeWorld,
 }

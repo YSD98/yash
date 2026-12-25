@@ -17,6 +17,9 @@ import { Panel, ScreenAnchor, TextBlock, useHudMetrics, useTokens } from '../ui3
  */
 export function SceneLabels() {
   const section = useNavStore((state) => (state.focus ? null : state.section))
+  // Labels wait until the camera has arrived: mid-move they bunch up beside their objects.
+  const moving = useNavStore((state) => state.busy)
+  if (moving && (section === 'projects' || section === 'experience')) return null
   if (section === 'projects') return <HubLabels />
   if (section === 'experience') return <FameLabels />
   if (section === 'contact') return <ContactHint />
@@ -104,7 +107,11 @@ function FameLabels() {
   )
 }
 
-/** A label card hanging below its anchor point: a title over one or more detail lines. */
+/**
+ * A label card hanging below its anchor point: a title over one or more detail lines.
+ * On phones the objects sit close together on screen, so labels are compact: the title
+ * only, with the detail shown on the selected (or hovered) label, drawn above its neighbours.
+ */
 function Label({
   title,
   detail,
@@ -120,23 +127,26 @@ function Label({
 }) {
   const metrics = useHudMetrics()
   const theme = useTokens()
+  const compact = useAppStore((state) => state.device.deviceClass === 'handheld')
   const [hovered, setHovered] = useState(false)
   // Measured [title width, detail width, detail height].
   const [sizes, setSizes] = useState<[number, number, number]>([0, 0, 0])
   useCursor(hovered)
-  const pad = metrics.small * 0.8
-  const width = Math.max(sizes[0], sizes[1]) + pad * 2
-  const height = metrics.text * 1.3 + (sizes[2] || metrics.small * 1.3) + pad * 1.4
   const active = highlighted || hovered
+  const showDetail = !compact || active
+  const pad = metrics.small * (compact ? 0.55 : 0.8)
+  const width = (showDetail ? Math.max(sizes[0], sizes[1]) : sizes[0]) + pad * 2
+  const detailHeight = showDetail ? sizes[2] || metrics.small * 1.3 : 0
+  const height = metrics.text * 1.3 + detailHeight + pad * (showDetail ? 1.4 : 1.1)
   return (
-    <group visible={sizes[0] > 0}>
+    <group visible={sizes[0] > 0} position={[0, 0, compact && active ? 5 : 0]}>
       <Panel
         position={[0, -height / 2, 0]}
         width={width}
         height={height}
         radius={metrics.small * 0.6}
         color={theme.panel}
-        opacity={0.9}
+        opacity={compact && active ? 1 : 0.9}
         borderColor={theme.accent}
         borderWidth={active ? 2 : 0}
         onPointerOver={(event) => {
@@ -166,6 +176,7 @@ function Label({
         anchorX="center"
         textAlign="center"
         position={[0, -pad * 0.7 - metrics.text * 1.3, 1]}
+        visible={showDetail}
         onSize={(w, h) => setSizes((old) => (old[1] === w && old[2] === h ? old : [old[0], w, h]))}
       >
         {detail}

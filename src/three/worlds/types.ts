@@ -66,4 +66,10 @@ export interface WorldDefinition {
   supportingFrames: FrameSlot[]
   /** The tablet the avatar holds out in Contact, and the close-up when the visitor takes it. */
   tablet: { position: Vec3; focus: CameraPose }
+  /**
+   * Walking routes for the avatar between views, around the furniture (plan §4.7.1), as
+   * floor points from one avatar spot to the next. Keyed "from>to"; walk a route backwards
+   * for the return trip. Used from phase 6.
+   */
+  avatarPaths: Partial<Record<`${SectionId}>${SectionId}`, Vec3[]>>
 }

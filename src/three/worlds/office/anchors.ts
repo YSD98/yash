@@ -2,9 +2,10 @@ import type { HoloCategory } from '../../../config/sections'
 import type { CameraPose, FrameSlot, Vec3, WorldDefinition } from '../types'
 
 /**
- * Greybox layout of "The Office" (plan §6.1 floor plan), in metres. y is up; the window
- * wall is at z = -5 (north) and the entrance door is in the south wall (z = 5).
- * Phase 5 replaces these numbers with empties exported from the Blender office.
+ * Layout of "The Office" (plan §6.1 floor plan), in metres. y is up; the window wall is at
+ * z = -5 (north) and the entrance door is in the south wall (z = 5). The office built in
+ * code (phase 5) is placed around these anchors; furniture placements are in props.ts.
+ * A modelled office could later export them as named empties instead.
  *
  *   north (windows)  ·  decor corner (NW)  ·  desk (NE, signage and clocks on the east wall)
  *   wall of fame (west wall)  ·  lounge (centre)  ·  entrance + door (SE)  ·  corridor (south)
@@ -163,5 +164,42 @@ export const officeLayout: Omit<WorldDefinition, 'Component'> = {
       position: towards(tabletPosition, contactCamera.position, 0.36),
       target: tabletPosition,
     },
+  },
+  // Between the sofa and the coffee table there is a 0.7 m gap (z ≈ -0.75); the routes
+  // use it, and pass west of the sofa to reach the wall of fame.
+  avatarPaths: {
+    'hero>projects': [
+      [4.95, 0, -2.9],
+      [4.95, 0, -1.7],
+      [2.2, 0, -0.8],
+      [1.2, 0, -0.75],
+      [0.5, 0, -0.85],
+      [SOFA[0], 0, SOFA[2] + 0.05],
+    ],
+    'projects>experience': [
+      [SOFA[0], 0, SOFA[2] + 0.05],
+      [0.5, 0, -0.8],
+      [-0.6, 0, -0.7],
+      [-1.6, 0, 0.6],
+      [-4.0, 0, 2.3],
+      [-4.9, 0, 2.5],
+    ],
+    'experience>about': [
+      [-4.9, 0, 2.5],
+      [-4.0, 0, 2.3],
+      [-1.6, 0, 0.6],
+      [-0.6, 0, -0.7],
+      [0.5, 0, -0.8],
+      [SOFA[0], 0, SOFA[2] + 0.05],
+    ],
+    'about>contact': [
+      [SOFA[0], 0, SOFA[2] + 0.05],
+      [0.5, 0, -0.8],
+      [1.6, 0, -0.75],
+      [2.2, 0, 0.6],
+      [2.9, 0, 1.8],
+      contactAvatar,
+    ],
+    'contact>hero': [contactAvatar, [3.4, 0, 0.5], [4.95, 0, -1.7], [4.95, 0, -2.9]],
   },
 }

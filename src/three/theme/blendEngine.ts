@@ -23,6 +23,8 @@ import {
  * props blends for free, including a future world. Two things to avoid in themed objects:
  * theme values passed through `args` (the object is rebuilt, so it pops instead of
  * blending) and mounting different objects per theme (they appear at once).
+ * A mesh that sets its own material values every frame (a pulse, a fade) can set
+ * `userData.noBlend` so the blend leaves its material alone.
  */
 
 export const BLEND_SECONDS = 0.8
@@ -91,7 +93,8 @@ function capture(): Snapshot {
         record(snapshot, light, 'groundColor', light.groundColor)
       }
       const material = (object as Partial<Mesh>).material
-      if (material) {
+      // Objects that animate their own material every frame opt out (userData.noBlend).
+      if (material && !object.userData.noBlend) {
         for (const m of Array.isArray(material) ? material : [material]) {
           if (seen.has(m)) continue
           seen.add(m)
