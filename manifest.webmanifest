@@ -1,0 +1,19 @@
+{
+  "name": "Yash: The Office",
+  "short_name": "Yash",
+  "description": "An interactive 3D office portfolio. XR, Game & Web Developer.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
