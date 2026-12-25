@@ -35,7 +35,9 @@ export function AvatarStandIn() {
       legs.current.rotation.x = spot.seated ? -Math.PI / 2 : 0
       placedAt.current = nav.section
     }
-    const scale = placedAt.current === nav.section ? 1 : 0
+    // It steps out of the way while the visitor reads a letter on the wall up close.
+    const reading = nav.focus?.type === 'frame'
+    const scale = placedAt.current === nav.section && !reading ? 1 : 0
     easing.damp3(root.current.scale, touring ? scale : 1, 0.12, delta)
   })
 

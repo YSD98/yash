@@ -17,6 +17,7 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build at http://localhost:4173/yash/
 npm run lint       # ESLint
 npm run format     # Prettier
+npm run fonts      # rebuild src/assets/fonts/ from the @fontsource packages (only when fonts change)
 ```
 
 ### Debug URL flags
@@ -45,7 +46,17 @@ Only the mouse wheel, the ↑/↓ keys and vertical swipes move to the next or p
 | Keyboard | ↑ / ↓ | ← / →, 1–9 | Enter selects; Esc or Backspace goes back |
 | Gamepad | D-pad or stick up / down | D-pad or stick left / right | A selects; B goes back; Start skips the intro |
 
+**Light and dark:** the sun/moon button in the top-right corner, the desk lamp in the office, or the T key. The scene blends between day and night, and the choice is remembered. Until a choice is made, the site follows the system's light/dark setting.
+
 In About, ↑/↓ first walk through the questions, then carry on to the previous or next section. Inside a project space or a focused frame, scrolling and swiping step through the items, and past the last one returns to the overview. Any input skips the door intro.
+
+### Accessibility
+
+Everything in the 3D office is also on the page as plain HTML (`src/app/A11yMirror.tsx`), built from the same files in `src/content/`. Screen readers read it, and keyboard users see it as a text version when they press Tab; Esc returns to the 3D tour.
+
+### Content and fonts
+
+All text comes from `src/content/` (placeholders for now). The 3D text fonts cover Latin letters plus · – — ’ “ ” • …; avoid other symbols in content (the dev build warns about them).
 
 ## Deployment
 

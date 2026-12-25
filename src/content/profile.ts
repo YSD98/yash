@@ -7,6 +7,12 @@ export const profile = {
   title: 'XR, Game & Web Developer',
   shortTitle: 'XR · Game · Web Developer',
   tagline: 'I build immersive XR experiences, games and interactive web apps.',
+  /** Shown in the A11y mirror and the About answers. */
+  bio: 'Placeholder bio: a developer who builds XR apps, games and interactive 3D websites, and cares about making them feel good to use.',
+  location: 'Placeholder City',
+  languages: ['English', 'Placeholder language'],
+  /** The availability line on the contact tablet. */
+  availability: 'Open to XR, game & web roles',
   skills: {
     XR: [
       'Unity',

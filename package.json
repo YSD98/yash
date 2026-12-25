@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
-    "deploy": "npm run build && gh-pages -d dist --nojekyll"
+    "deploy": "npm run build && gh-pages -d dist --nojekyll",
+    "fonts": "node scripts/build-fonts.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -29,6 +30,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/caveat": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
+    "@fontsource/libre-baskerville": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -39,9 +44,11 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
+    "opentype.js": "^2.0.2",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wawoff2": "^2.0.1"
   }
 }

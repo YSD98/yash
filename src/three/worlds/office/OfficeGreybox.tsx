@@ -11,42 +11,36 @@ import {
 } from 'three'
 import { HOLO_CATEGORIES, type HoloCategory } from '../../../config/sections'
 import { experience } from '../../../content/experience'
-import { dispatch, dispatchFromPointer } from '../../../input/actions'
+import { dispatch, dispatchFromPointer, swipeJustHappened } from '../../../input/actions'
 import { useNavStore } from '../../../state/nav'
+import { toggleTheme } from '../../../shell/theme'
 import { useAppStore } from '../../../state/store'
 import { tokens } from '../../../theme/tokens'
 import { Box, HitArea } from '../../greybox/Box'
 import { rigState } from '../../rigState'
 import type { FrameSlot, Vec3 } from '../types'
-import {
-  CORRIDOR,
-  DOOR,
-  FAME_WALL_X,
-  ROOM,
-  SOFA,
-  COFFEE_TABLE,
-  ARMCHAIR,
-  officeLayout,
-} from './anchors'
-import { ITEM_COLORS, officePalette, type OfficePalette } from './palette'
+import { CORRIDOR, DOOR, ROOM, SOFA, COFFEE_TABLE, ARMCHAIR, officeLayout } from './anchors'
+import { ITEM_COLORS } from './palette'
+import { officeThemes, type OfficePalette, type OfficeTheme } from './themes'
 
 /**
  * Phase 2 greybox of "The Office": plain boxes at the right places, so the tour, camera
  * moves, dives and focus states can be built and tested before the real office (phase 5).
+ * Day and night come from themes.ts; every themed value is a plain prop, so the theme blend
+ * can animate it (no theme values in `args`, and the same objects in both themes).
  */
 export function OfficeGreybox() {
-  const theme = useAppStore((state) => state.theme)
-  const c = officePalette[theme]
+  const t = officeThemes[useAppStore((state) => state.theme)]
+  const c = t.palette
   return (
     <group>
-      <OfficeLights />
-      <Shell c={c} />
+      <OfficeLights t={t} />
+      <Shell c={c} glow={t.glow.window} />
       <Corridor c={c} />
       <Door c={c} />
-      <DeskArea c={c} />
-      <Lounge c={c} />
-      <HubIcons c={c} />
-      <SpeechBubble c={c} />
+      <DeskArea t={t} />
+      <Lounge c={c} holoGlow={t.glow.holo} />
+      <HubIcons c={c} holoGlow={t.glow.holo} />
       <WallOfFame c={c} />
       <Entrance c={c} />
       <Tablet c={c} />
@@ -55,19 +49,16 @@ export function OfficeGreybox() {
   )
 }
 
-function OfficeLights() {
-  const dark = useAppStore((state) => state.theme) === 'dark'
+function OfficeLights({ t }: { t: OfficeTheme }) {
   return (
     <>
       <hemisphereLight
-        args={[dark ? '#9fb3d9' : '#fff6e5', dark ? '#1a1c22' : '#bca88a', dark ? 0.7 : 1.5]}
+        color={t.hemisphere.sky}
+        groundColor={t.hemisphere.ground}
+        intensity={t.hemisphere.intensity}
       />
-      <directionalLight
-        position={[2, 6, -8]}
-        intensity={dark ? 0.5 : 1.6}
-        color={dark ? '#9db4ff' : '#fff1d6'}
-      />
-      {/* Ceiling lights: warm at night, soft by day. */}
+      <directionalLight position={[2, 6, -8]} intensity={t.key.intensity} color={t.key.color} />
+      {/* Ceiling lights: off by day, warm at night. */}
       {(
         [
           [3.5, 2.9, -2.5],
@@ -79,17 +70,21 @@ function OfficeLights() {
         <pointLight
           key={position.join()}
           position={position}
-          intensity={dark ? 7 : 3}
-          color="#ffd9b0"
+          intensity={t.ceiling.intensity}
+          color={t.ceiling.color}
         />
       ))}
-      <pointLight position={[DOOR.x, 2.4, 7.4]} intensity={dark ? 6 : 4} color="#ffe2c4" />
+      <pointLight
+        position={[DOOR.x, 2.4, 7.4]}
+        intensity={t.porch.intensity}
+        color={t.porch.color}
+      />
     </>
   )
 }
 
 /** Floor, ceiling, walls (with the door opening) and windows. */
-function Shell({ c }: { c: OfficePalette }) {
+function Shell({ c, glow }: { c: OfficePalette; glow: number }) {
   const { minX, maxX, minZ, maxZ, height: H } = ROOM
   const W = maxX - minX
   const D = maxZ - minZ
@@ -127,7 +122,7 @@ function Shell({ c }: { c: OfficePalette }) {
           position={[x, 1.75, minZ + 0.01]}
           color={c.window}
           emissive={c.window}
-          emissiveIntensity={0.6}
+          emissiveIntensity={glow}
         />
       ))}
     </group>
@@ -193,7 +188,8 @@ function Door({ c }: { c: OfficePalette }) {
 }
 
 /** Hero: the work desk, monitors and chair; signage and clocks on the east wall behind. */
-function DeskArea({ c }: { c: OfficePalette }) {
+function DeskArea({ t }: { t: OfficeTheme }) {
+  const c = t.palette
   const accent = tokens[useAppStore((state) => state.theme)].accent
   const wallX = ROOM.maxX - 0.04
   return (
@@ -217,7 +213,7 @@ function DeskArea({ c }: { c: OfficePalette }) {
             position={[3.973, 1.12, z]}
             color={c.screen}
             emissive={c.screen}
-            emissiveIntensity={0.8}
+            emissiveIntensity={t.glow.screen}
           />
           <Box size={[0.04, 0.22, 0.06]} position={[3.95, 0.88, z]} color={c.metal} />
         </group>
@@ -227,19 +223,8 @@ function DeskArea({ c }: { c: OfficePalette }) {
       <Box size={[0.5, 0.08, 0.5]} position={[4.95, 0.45, -2.9]} color={c.fabric} />
       <Box size={[0.06, 0.6, 0.48]} position={[5.22, 0.8, -2.9]} color={c.fabric} />
       <Box size={[0.06, 0.42, 0.06]} position={[4.95, 0.21, -2.9]} color={c.metal} />
-      {/* Signage: four blocks stand in for the 3D letters "YASH", with a title bar below. */}
-      {[-3.6, -3.15, -2.7, -2.25].map((z) => (
-        <Box
-          key={z}
-          size={[0.06, 0.5, 0.36]}
-          position={[wallX, 2.45, z]}
-          color={accent}
-          emissive={accent}
-          emissiveIntensity={0.25}
-        />
-      ))}
-      <Box size={[0.03, 0.08, 1.6]} position={[wallX, 2.08, -2.92]} color={c.metal} />
-      {/* Analog and digital clocks. */}
+      <DeskLamp t={t} accent={accent} />
+      {/* The "YASH" sign is section content (sections/HeroContent). Clocks come in phase 5. */}
       <mesh position={[wallX, 2.15, -1.25]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.3, 0.3, 0.05, 40]} />
         <meshStandardMaterial color={c.paper} roughness={0.6} />
@@ -250,14 +235,91 @@ function DeskArea({ c }: { c: OfficePalette }) {
         position={[wallX - 0.03, 1.66, -1.25]}
         color={accent}
         emissive={accent}
-        emissiveIntensity={0.9}
+        emissiveIntensity={t.glow.sign}
+      />
+    </group>
+  )
+}
+
+/** Clicking this toggles day and night: the desk lamp and the light switch use it. */
+function ThemeToggleArea({
+  onHover,
+  ...hit
+}: Parameters<typeof HitArea>[0] & { onHover: (hovered: boolean) => void }) {
+  const [hovered, setHovered] = useState(false)
+  useCursor(hovered)
+  return (
+    <HitArea
+      {...hit}
+      onPointerOver={(event) => {
+        event.stopPropagation()
+        setHovered(true)
+        onHover(true)
+      }}
+      onPointerOut={() => {
+        setHovered(false)
+        onHover(false)
+      }}
+      onClick={(event) => {
+        event.stopPropagation()
+        if (!swipeJustHappened()) toggleTheme()
+      }}
+    />
+  )
+}
+
+/** The desk lamp in the hero view (plan §4.6): on at night, and a click toggles the theme. */
+function DeskLamp({ t, accent }: { t: OfficeTheme; accent: string }) {
+  const group = useRef<Group>(null)
+  const hovered = useRef(false)
+  useFrame((_, delta) => {
+    if (group.current) easing.damp3(group.current.scale, hovered.current ? 1.08 : 1, 0.12, delta)
+  })
+  return (
+    <group ref={group} position={[4.36, 0.775, -2.22]}>
+      <mesh position={[0, 0.012, 0]}>
+        <cylinderGeometry args={[0.075, 0.085, 0.024, 24]} />
+        <meshStandardMaterial color="#2b2f37" roughness={0.5} />
+      </mesh>
+      <Box
+        size={[0.02, 0.4, 0.02]}
+        position={[-0.04, 0.21, 0]}
+        rotation={[0, 0, 0.22]}
+        color="#2b2f37"
+      />
+      {/* Shade, tipped towards the keyboard, with the bulb inside. */}
+      <group position={[-0.1, 0.4, 0]} rotation={[0, 0, 0.75]}>
+        <mesh>
+          <cylinderGeometry args={[0.03, 0.085, 0.11, 24, 1, true]} />
+          <meshStandardMaterial color={accent} roughness={0.6} side={DoubleSide} />
+        </mesh>
+        <mesh position={[0, -0.03, 0]}>
+          <sphereGeometry args={[0.028, 16, 12]} />
+          <meshStandardMaterial
+            color="#fff3d6"
+            emissive={t.lamp.color}
+            emissiveIntensity={t.lamp.glow}
+          />
+        </mesh>
+        <pointLight
+          position={[0, -0.08, 0]}
+          color={t.lamp.color}
+          intensity={t.lamp.intensity}
+          distance={3}
+          decay={2}
+        />
+      </group>
+      <ThemeToggleArea
+        size={[0.3, 0.55, 0.3]}
+        position={[-0.03, 0.26, 0]}
+        onHover={(value) => (hovered.current = value)}
       />
     </group>
   )
 }
 
 /** Projects and About: sofa, coffee table with the hologram projector, visitor's armchair. */
-function Lounge({ c }: { c: OfficePalette }) {
+function Lounge({ c, holoGlow }: { c: OfficePalette; holoGlow: number }) {
   const [sx, , sz] = SOFA
   const [tx, , tz] = COFFEE_TABLE
   const [ax, , az] = ARMCHAIR
@@ -274,7 +336,11 @@ function Lounge({ c }: { c: OfficePalette }) {
       <Box size={[1.2, 0.36, 0.6]} position={[tx, 0.2, tz]} color={c.wood} opacity={0.35} />
       <mesh position={[tx, 0.47, tz]}>
         <cylinderGeometry args={[0.11, 0.13, 0.04, 32]} />
-        <meshStandardMaterial color={c.metal} emissive={c.holo} emissiveIntensity={0.4} />
+        <meshStandardMaterial
+          color={c.metal}
+          emissive={c.holo}
+          emissiveIntensity={holoGlow * 0.3}
+        />
       </mesh>
       {/* Visitor's armchair (faces the sofa, -z); the About camera sits in it. */}
       <Box size={[0.85, 0.42, 0.8]} position={[ax, 0.21, az]} color={c.fabric} />
@@ -300,7 +366,7 @@ function Plant({ position, c }: { position: Vec3; c: OfficePalette }) {
 }
 
 /** The three hologram category icons, shown in the projects hub. Click one to dive in. */
-function HubIcons({ c }: { c: OfficePalette }) {
+function HubIcons({ c, holoGlow }: { c: OfficePalette; holoGlow: number }) {
   const section = useNavStore((state) => state.section)
   if (section !== 'projects') return null
   return (
@@ -317,7 +383,7 @@ function HubIcons({ c }: { c: OfficePalette }) {
         />
       </mesh>
       {HOLO_CATEGORIES.map((category, index) => (
-        <HubIcon key={category} category={category} index={index} c={c} />
+        <HubIcon key={category} category={category} index={index} c={c} glow={holoGlow} />
       ))}
     </group>
   )
@@ -327,10 +393,12 @@ function HubIcon({
   category,
   index,
   c,
+  glow,
 }: {
   category: HoloCategory
   index: number
   c: OfficePalette
+  glow: number
 }) {
   const group = useRef<Group>(null)
   const [hovered, setHovered] = useState(false)
@@ -351,7 +419,7 @@ function HubIcon({
     <meshStandardMaterial
       color={c.holo}
       emissive={c.holo}
-      emissiveIntensity={1.2}
+      emissiveIntensity={glow}
       transparent
       opacity={0.85}
     />
@@ -424,53 +492,14 @@ function HubIcon({
   )
 }
 
-/** About: a stand-in for the speech callout beside the avatar. It bounces when a question is asked. */
-function SpeechBubble({ c }: { c: OfficePalette }) {
-  const section = useNavStore((state) => state.section)
-  const asked = useNavStore((state) => state.asked)
-  const group = useRef<Group>(null)
-  const bounce = useRef(0)
-  const accent = tokens[useAppStore((state) => state.theme)].accent
-  const position: Vec3 = [SOFA[0] + 0.8, 1.5, SOFA[2] + 0.15]
-  const camera = officeLayout.anchors.about.camera.position
-
-  useLayoutEffect(() => {
-    bounce.current = 1
-  }, [asked])
-  useLayoutEffect(() => {
-    group.current?.lookAt(camera[0], camera[1], camera[2])
-  })
-  useFrame(({ clock }, delta) => {
-    if (!group.current) return
-    bounce.current = Math.max(0, bounce.current - delta * 2.5)
-    group.current.scale.setScalar(1 + Math.sin(bounce.current * Math.PI) * 0.12)
-    group.current.children.forEach((child, i) => {
-      if (i > 0) child.position.y = Math.max(0, Math.sin(clock.elapsedTime * 6 - i)) * 0.03
-    })
-  })
-
-  if (section !== 'about') return null
-  return (
-    <group ref={group} position={position}>
-      <Box size={[0.75, 0.4, 0.03]} color={c.paper} />
-      {[-0.12, 0, 0.12].map((x) => (
-        <mesh key={x} position={[x, 0, 0.03]}>
-          <sphereGeometry args={[0.03, 12, 8]} />
-          <meshBasicMaterial color={accent} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
 /** Experience: the feature wall with large experience frames and smaller supporting frames. */
 function WallOfFame({ c }: { c: OfficePalette }) {
   const slots = officeLayout.experienceFrames(experience.length)
   return (
     <group>
       <Box size={[0.04, 2.75, 7.4]} position={[ROOM.minX + 0.03, 1.55, 0]} color={c.feature} />
-      {SUPPORTING_FRAMES.map(([y, z, w, h], i) => (
-        <group key={i} position={[FAME_WALL_X, y, z]}>
+      {officeLayout.supportingFrames.map(({ position, size: [w, h] }, i) => (
+        <group key={i} position={position}>
           <Box size={[0.04, h + 0.06, w + 0.06]} color={c.wood} />
           <Box
             size={[0.01, h, w]}
@@ -485,22 +514,6 @@ function WallOfFame({ c }: { c: OfficePalette }) {
     </group>
   )
 }
-
-/** Small decorative frames around the big ones: [y, z, width, height]. */
-const SUPPORTING_FRAMES: [number, number, number, number][] = [
-  [2.62, 3.2, 0.42, 0.34],
-  [2.6, 2.3, 0.36, 0.44],
-  [2.64, 1.2, 0.5, 0.36],
-  [2.6, 0.1, 0.34, 0.42],
-  [2.62, -1.0, 0.46, 0.34],
-  [2.6, -2.1, 0.38, 0.44],
-  [2.64, -3.15, 0.44, 0.36],
-  [0.62, 2.85, 0.4, 0.4],
-  [0.6, 1.55, 0.5, 0.34],
-  [0.62, 0.15, 0.36, 0.42],
-  [0.6, -1.25, 0.48, 0.34],
-  [0.62, -2.6, 0.4, 0.42],
-]
 
 function ExperienceFrame({ slot, index, c }: { slot: FrameSlot; index: number; c: OfficePalette }) {
   const [hovered, setHovered] = useState(false)
@@ -528,15 +541,8 @@ function ExperienceFrame({ slot, index, c }: { slot: FrameSlot; index: number; c
         emissive={highlighted ? accent : undefined}
         emissiveIntensity={focused ? 0.9 : 0.5}
       />
-      {/* The experience letter (phase 8). */}
-      <Box size={[0.01, h - 0.06, w - 0.06]} position={[0.03, 0, 0]} color={c.paper} />
-      <Box
-        size={[0.012, 0.04, w * 0.6]}
-        position={[0.035, h / 2 - 0.16, 0]}
-        color={ITEM_COLORS[index % ITEM_COLORS.length]}
-      />
-      {/* Nameplate under the frame. */}
-      <Box size={[0.02, 0.08, 0.55]} position={[0.02, -h / 2 - 0.14, 0]} color={c.metal} />
+      {/* The letter inside and the nameplate under it are section content
+          (sections/ExperienceContent). */}
       <HitArea
         size={[0.1, h + 0.12, w + 0.12]}
         position={[0.04, 0, 0]}
@@ -564,12 +570,33 @@ function Entrance({ c }: { c: OfficePalette }) {
         <meshStandardMaterial color={c.metal} />
       </mesh>
       <Plant position={[2.7, 0, 4.6]} c={c} />
-      {/* Light switch by the door (it toggles the theme in phase 4). */}
-      <Box
-        size={[0.08, 0.12, 0.02]}
-        position={[DOOR.x + 0.8, 1.3, ROOM.maxZ - 0.01]}
-        color={c.paper}
-      />
+      <LightSwitch c={c} />
+    </group>
+  )
+}
+
+/**
+ * The light switch by the door: flips with the theme, and a click toggles it. No current
+ * camera view faces it (it is behind the Contact camera); phase 5 should place it in view.
+ */
+function LightSwitch({ c }: { c: OfficePalette }) {
+  const dark = useAppStore((state) => state.theme) === 'dark'
+  const rocker = useRef<Group>(null)
+  const hovered = useRef(false)
+  useFrame((_, delta) => {
+    if (!rocker.current) return
+    // Lights on (night) = rocker up.
+    easing.damp(rocker.current.rotation, 'x', dark ? -0.35 : 0.35, 0.08, delta)
+    easing.damp3(rocker.current.scale, hovered.current ? 1.15 : 1, 0.1, delta)
+  })
+  const z = ROOM.maxZ - 0.01
+  return (
+    <group position={[DOOR.x + 0.8, 1.3, z]}>
+      <Box size={[0.08, 0.12, 0.02]} color={c.paper} />
+      <group ref={rocker} position={[0, 0, -0.015]}>
+        <Box size={[0.03, 0.055, 0.014]} color={c.paper} />
+      </group>
+      <ThemeToggleArea size={[0.16, 0.2, 0.08]} onHover={(value) => (hovered.current = value)} />
     </group>
   )
 }

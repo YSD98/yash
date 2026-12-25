@@ -1,3 +1,4 @@
+import { toggleTheme } from '../../shell/theme'
 import type { Action, InputSource } from '../actions'
 
 type Dispatch = (action: Action, source: InputSource) => boolean
@@ -5,7 +6,8 @@ type Dispatch = (action: Action, source: InputSource) => boolean
 /**
  * Keyboard (plan §4.4): ↑/↓ move between sections (and through About's questions), ←/→
  * move between items; Enter selects; Esc or Backspace goes back; 1–9 pick an item.
- * Only the wheel, ↑/↓ and vertical swipes move between sections.
+ * Only the wheel, ↑/↓ and vertical swipes move between sections. T toggles light/dark
+ * (not navigation, so it works even while the camera is moving).
  */
 function keyToAction(event: KeyboardEvent): Action | null {
   switch (event.key) {
@@ -32,6 +34,11 @@ export function attachKeyboard(dispatch: Dispatch): () => void {
     if (event.ctrlKey || event.metaKey || event.altKey) return // leave browser shortcuts alone
     const target = event.target as HTMLElement | null
     if (target?.closest('input, textarea, select, button, a, [contenteditable="true"]')) return
+    if (event.key === 't' || event.key === 'T') {
+      event.preventDefault()
+      if (!event.repeat) toggleTheme()
+      return
+    }
     const action = keyToAction(event)
     if (!action) return
     event.preventDefault()

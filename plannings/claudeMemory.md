@@ -50,16 +50,23 @@ A running record of the conversations between Yash and Claude about this repo: t
 | 2026-12-03 | **Contact:** the avatar hands the visitor a tablet. Clicking it focuses the camera on the tablet, which shows the contact details, resume download and vCard |
 | 2026-12-03 | **Accent colour: reddish peach (salmon).** Dark theme `#ff9a8b` (text on it `#3a1210`), light theme `#c8544c` (white text). The first try, `#ffb08a`, looked too orange. Defined in `src/loader/loader.css` (`--accent`), and repeated in `favicon.svg`, `particles.ts` (fallback) and `src/theme/tokens.ts` (3D and HUD colours) |
 | 2026-12-03 | **Input rule (Yash):** only the mouse wheel, the ↑/↓ keys (gamepad D-pad/stick up/down too) and vertical swipes move between sections. ←/→, sideways swipes and sideways trackpad scrolls only move items (hub categories, wall frames, project-space items). Page Up/Down, Space, Home/End and LB/RB do nothing. In About, ↑/↓ walk through the questions, then on to the previous/next section past either end. Inside a project space or a focused frame, wheel and swipes step through items, and past the end returns to the overview. Nav-dot clicks still jump to a section. The hash uses `replaceState`, so browser Back leaves the site |
+| 2026-12-26 | **Fonts (phase 3):** Inter (body), Space Grotesk Bold (display + extruded name), Libre Baskerville (letters), Caveat (signatures), all OFL. Fontsource ships WOFF2 only and troika can't read it, so `npm run fonts` (`scripts/build-fonts.mjs`) converts them once to WOFF and builds the Text3D typeface JSON; the output is committed in `src/assets/fonts/`. Text may only use characters these fonts cover (Latin plus · – — ’ “ ” • …); arrows and ticks are drawn as meshes, otherwise troika fetches fallback fonts from a CDN |
+| 2026-12-26 | **Readable everywhere (phase 3):** labels pinned to room objects, the hero tagline, About's callout and choices, focus controls and the contact app are 3D text in the HUD (fixed CSS-pixel sizes per device class). Text in the room stays world-sized, and the camera frames it to fit the screen shape. Text in the project spaces is sized from pixels: HUD body size ÷ pixels per metre of the space's framing |
+| 2026-12-26 | **Theme blend (phase 4), "FLIP" style:** record every material, light, text colour and the background just before React renders the new theme, render once, record again, then tween old → new for 0.8 s in the frame loop. No per-frame React renders, and any component (or future world) that renders per-theme props blends for free. Rules for themed objects: no theme values in `args` (rebuilt objects pop), and the same objects in both themes |
+| 2026-12-26 | **Theme toggles:** a 3D sun/moon coin in the HUD's top-right corner (beside full screen on phones), the desk lamp in the hero view, the light switch by the door, the T key, and a button in the text version. Toggling is not navigation, so it works during camera moves. With no saved choice the site follows the system setting live |
+| 2026-12-26 | **A11y mirror:** the whole portfolio as hidden semantic HTML, from the same content files. Keyboard users who press Tab see it as a text version; Esc returns to the 3D tour. A live region announces where the visitor is |
 
 ## 4. Progress
 
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Setup | ✅ Live (2026-12-03) | The spinning cube was confirmed live at ysd98.github.io/yash/ |
-| 1. Shell + loader | ✅ Done locally (2026-12-03); waiting for Yash to push | Tested in headless Edge: desktop, a rotated phone, light theme, `?nowebgl`, `?slow` with the lite switch, and a blocked download with retry |
-| 2. Navigation + camera | ✅ Done locally (2026-12-03); waiting for Yash to push | Greybox office and project spaces; the whole tour, dives, frame focus, tablet and About choices work with wheel, keys, touch (rotated phone too), simulated gamepad and pointer; deep links, typed hashes, reduced motion and light theme tested in headless Edge |
-| 3. 3D UI kit + content | ⏳ Next | Fonts, `ui3d` primitives, real text in 3D, A11y mirror. Replaces the temporary HTML `StatusBadge` |
-| 4–10 | Not started | See plan §5 |
+| 1. Shell + loader | ✅ Done; Yash committed it on `Main` (seen 2026-12-25); live deploy not yet confirmed | Tested in headless Edge: desktop, a rotated phone, light theme, `?nowebgl`, `?slow` with the lite switch, and a blocked download with retry |
+| 2. Navigation + camera | ✅ Done; Yash committed it on `Main` as 708f46d (seen 2026-12-25); live deploy not yet confirmed | Greybox office and project spaces; the whole tour, dives, frame focus, tablet and About choices work with wheel, keys, touch (rotated phone too), simulated gamepad and pointer; deep links, typed hashes, reduced motion and light theme tested in headless Edge |
+| 3. 3D UI kit + content | ✅ Done (2026-12-26) | Fonts, `ui3d` kit, all content in 3D, HUD labels, contact app, A11y mirror; StatusBadge removed. Checked in headless Edge on phone (rotated 390×844), tablet portrait 820×1180, tablet/laptop landscape 1180×820 and 1100×700, desktop 1440×900, and the light theme |
+| 4. Theme system | ✅ Done (2026-12-26), not yet committed | Office and project-space presets, FLIP blend, HUD coin toggle, desk lamp and switch, T key, text-version button, persistence, live system theme. Tested in headless Edge (desktop, rotated phone, mid-move and rapid double toggles) |
+| 5. Office world | ⏳ Next | See plan §5 |
+| 6–10 | Not started | See plan §5 |
 
 ### How phase 1 is built (for later sessions)
 - **Entry point:** `index.html` loads `src/loader/main.ts`, not React. The loader:
@@ -98,9 +105,29 @@ A running record of the conversations between Yash and Claude about this repo: t
 - **World contract:** `src/three/worlds/types.ts` (`WorldDefinition`); the office layout is in `worlds/office/anchors.ts` (every coordinate lives there; phase 5 replaces them with Blender empties); `worlds/office/OfficeGreybox.tsx` is the greybox; the active world is picked in `src/config/activeWorld.ts`.
 - **Project spaces:** `src/three/holoSpaces/HoloSpaces.tsx`. They sit 60 m below the office, and only the active one is mounted. Each item has its own colour, and dots show the item and slide.
 - **Avatar stand-in:** `src/three/avatar/AvatarStandIn.tsx`. When the view changes it shrinks, moves and grows back; it never slides through the room.
-- **HUD:** `NavDots3D` (right edge), `FocusControls3D` (◂ × ▸ while focused), `AboutChoices3D` (the choice bars), `ScreenFade`, and the full-screen button. Shared button: `hud/HudButton.tsx`.
-- **Temporary:** `src/app/StatusBadge.tsx`, an HTML text readout at the top, until 3D text arrives in phase 3.
+- **HUD:** `NavDots3D` (right edge), `ScreenFade`, and the full-screen button. Shared button: `hud/HudButton.tsx`. (Phase 3 replaced `FocusControls3D` and `AboutChoices3D` with `FocusHud` and `AboutHud`, and removed the temporary `StatusBadge`.)
 - **Placeholder content:** `src/content/projects.ts`, `experience.ts` and `about.ts`. Slugs are used in deep links.
+
+### How phase 3 is built (for later sessions)
+- **Fonts:** `src/theme/fonts.ts` (`fonts` by role, `displayTypeface`, `UNSUPPORTED_CHARS`, which TextBlock warns about in dev). `three/FontPreload.tsx` loads every font inside the scene's Suspense, so text never pops in later.
+- **`src/three/ui3d/` kit** (import from `ui3d/index.ts`):
+  - `theme.ts`: `useTokens()`, `useHudMetrics()` (HUD px sizes per device class), `useWorldTextScale()`.
+  - `TextBlock` (drei Text, top-left anchored by default, reports its size through `onSize`), `Heading3D` (extruded Text3D), `Panel`, `Card3D`, `Tag`, `Button3D`, `icons` (Triangle, Check, Chevron), `Letter`, `ExtrudedLogo` (SVG → extruded meshes), `VideoScreen` / `CurvedScreen` with `useMediaTexture` (placeholder canvas → poster → video only when active and not lite), `ScreenAnchor` (pins HUD content to a world point).
+  - **Layout:** `Stack` / `Row` place children from their measured sizes and stay hidden until all are measured. **Any wrapper used inside a Stack or Row must forward `onSize`**, or the Stack never shows (this bit us once). `maxHeight` scales overflowing content down to fit.
+  - See-through pills on see-through cards need a higher group `renderOrder` (see `Tag.tsx`), or transparent sorting hides them on angled cards.
+- **Sections:** `src/three/sections/` (HeroContent sign, ExperienceContent letters + floating logos + supporting-frame captions, ContactContent tablet screen), placed at `anchors.ts` content anchors.
+- **HUD:** `HeroHud`, `SceneLabels` (hub and wall nameplates, hints), `AboutHud` (speech callout + choice list), `FocusHud` (back, counter, ◂ ▸), `ContactApp` (tablet app; its buttons are registered in `input/tabletButtons.ts` so keys and gamepad can move through them), `IntroHint`.
+- **Camera fitting** (`CameraRig.tsx` `poseFor`): project spaces frame `holoFitBox` (`holoSpaces/layout.ts`, which also holds `FIT_PAD_X/Y` and `pixelsPerMetre`); a focused frame fits the frame plus logo (tighter and a little low on handhelds, to clear the counter); section anchors with `fit` slide along the line of sight (0.6–1.6× the authored distance). Resizing re-frames the view in place.
+- **AR/VR layout:** side by side when aspect ≥ 1.25, stacked below that (the card hangs from its top edge).
+- **Content:** `src/content/` (profile, projects, experience, about, wallOfFame, contact); placeholder logos in `public/logos/`. Nav state gained `answer` and `tabletIndex`.
+- **A11y:** `src/app/A11yMirror.tsx` + `describeLocation.ts`. The loader focuses `#root` when the visitor enters, so the first Tab lands in the text version.
+
+### How phase 4 is built (for later sessions)
+- **Persistence and start value** were already in place from phase 1: `src/shell/theme.ts` (`setTheme`, `toggleTheme`, localStorage `office-theme`) and the inline script in index.html. Phase 4 added `followSystemTheme()` (called by the loader): with no saved choice, a system light/dark change applies live, unsaved.
+- **Presets:** `src/theme/tokens.ts` (UI colours), `worlds/office/themes.ts` (`officeThemes`: palette, hemisphere, key, ceiling, porch, lamp, glow levels), `holoSpaces/themes.ts` (`holoThemes`). `worlds/office/palette.ts` now only holds `ITEM_COLORS`.
+- **Blend:** `src/three/theme/blendEngine.ts` (no React) and `ThemeBlend.tsx`: `ThemeBlendDriver` in the main scene (captures on the theme signal, starts in a layout effect after the commit, steps in `useFrame`), and `ThemeBlendScope` inside the HUD. Text is blended through the troika mesh's `color` (detected by `material.isTroikaTextMaterial`); its own value is handed back at the end. A toggle mid-blend just starts from the in-between values. Before the visitor enters, the theme simply switches.
+- **Named `blendEngine.ts`, not `themeBlend.ts`:** Windows file names ignore case, and `themeBlend.ts` next to `ThemeBlend.tsx` broke TypeScript.
+- **Toggles:** `hud/ThemeToggle3D.tsx` (coin flip, hover label "Switch to …"); corner placement shared with the full-screen button through `cornerButtonPosition()` in `hud/hudLayout.ts`. In the office: `DeskLamp` and `LightSwitch` in `OfficeGreybox.tsx` (`ThemeToggleArea` hit box). Keyboard T in `input/sources/keyboard.ts`. Text-version button in `A11yMirror.tsx`.
 
 ### Testing approach (local only)
 - `.tmp/` is ignored by git, Prettier and ESLint. `.tmp/cdp-test.mjs` drives **headless Edge** over the DevTools protocol (Edge is installed; Chrome isn't). It captures screenshots and console logs, and can simulate clicks and hover or block URLs.
@@ -108,11 +135,13 @@ A running record of the conversations between Yash and Claude about this repo: t
   - Phase 2 added these actions (use `?debug` in the URL): `key:ArrowRight`, `wheel:120`, `swipe:x1,y1,x2,y2`, `tap:x,y` (touch), `pad:connect` then `pad:<button>` or `pad:axis,x,y` (a fake gamepad), `idle` (wait until the camera stops and the lock ends), and `state:<label>` (print the tour state).
   - Headless Edge renders in software at a few frames per second. Simulated gamepad presses must last more than about 300 ms, or a poll can miss them.
   - It needs `npx vite preview --port 4173` running.
+  - Phase 3 notes: `key:Tab` works now (it was missing from the key map). On a rotated phone (`390x844` with `?handheld`), a physical left→right swipe such as `swipe:100,400,300,400` is "next section"; a physical vertical swipe is sideways in the app. Text fades in a moment after the camera settles, so use `idle` (with `?debug`) plus a short sleep before screenshots. Light theme: `"eval:localStorage.setItem('office-theme','light')" "eval:location.reload()" sleep:1000 wait-enter`.
+  - Phase 4 notes: `click:` waits 400 ms and screenshots are slow, so a 0.8 s blend is over before a shot. To see one mid-way, set `BLEND_SECONDS` to 4 temporarily and use `key:t`. `key:Enter` doesn't activate HTML buttons in the harness (no character event); use `key:Space`. On a rotated phone the app's top-right corner is the physical bottom-right: the theme coin is at `tap:350,750` with `?debug` (full screen at 350,800).
 - **Edge leaves helper processes behind.** After a test batch, kill any `msedge.exe` whose command line contains `ysd98\yash\.tmp\edge-`. Then stop the preview server (port 4173) and check that no port is left listening (rule R4).
 
 ## 5. Open items / waiting on Yash
 - [x] Push phase 0 and complete the GitHub setup steps. Done: the cube is live.
-- [ ] Push phases 1 and 2, then test on a real phone (Android and iPhone): the rotation, full screen, the "Add to Home Screen" hint, swipes and taps. Also try a real gamepad on desktop.
+- [ ] Commit and push phase 3 (phases 1 and 2 are committed), check the live deploy, then test on a real phone (Android and iPhone): the rotation, full screen, the "Add to Home Screen" hint, swipes and taps. Also try a real gamepad on desktop.
 - [ ] Later (phase 9): PNG app icons (192 px, 512 px, and an apple-touch-icon). The manifest has only the SVG icon for now, so iOS uses a screenshot for its Home Screen icon.
 - [ ] Add `public/resume.pdf` when ready. Until then the popup says "available soon", and the legacy fallback's resume link leads to the 404 page.
 - [ ] Content, by phase (plan §6.6):
@@ -121,6 +150,15 @@ A running record of the conversations between Yash and Claude about this repo: t
   - phase 10: `resume.pdf`.
 - [ ] Before phase 5: decide who builds the office in 3D. Either Yash models it in Blender, or Claude assembles it from free CC0 models. (The accent colour is settled: reddish peach.)
 - [ ] Phase 6: discuss the avatar model, and get a free Adobe account for Mixamo.
+- [ ] Phase 3 known limitations, for later phases:
+  - On the smallest phones the focused letter's body text is about 12 px, and AR/VR highlights about 11–12 px. Long real content shrinks to fit (Stack `maxHeight`), so keep letters and highlights short.
+  - The video pipeline is untested with real files (phase 7, when media arrives).
+  - QR code, vCard, typewriter effect and the tablet handover animation: phase 8. Hover caption cards for the supporting frames: phase 8.
+  - The wall nameplates partly cover the lower supporting frames in the overview; revisit when phase 5 lays out the real wall.
+  - No 3D focus ring for Tab in the scene; keyboard users get the text version instead.
+- [ ] Phase 4 follow-ups:
+  - Phase 5: put the light switch where a view can see it (now it is behind the Contact camera), add the window views (day skyline, night city) and picture lights over the wall of fame.
+  - Bloom in dark mode (needs @react-three/postprocessing): with the performance work in phase 9.
 
 ## 6. Session log
 
@@ -180,3 +218,24 @@ A running record of the conversations between Yash and Claude about this repo: t
   - The stand-in slid through the camera; it now shrinks, moves and grows back.
 - **Sizes:** the app chunk is about 356 KB gzipped (+39 KB, mostly GSAP); the loader is about 11 KB.
 - **Input change (Yash):** only the wheel, ↑/↓ and vertical swipes move between sections. Sideways input moves items only. Page Up/Down, Space, Home/End and LB/RB were removed. About's ↑/↓ walk through the questions, then on to the next or previous section. Retested keyboard, gamepad, wheel and rotated-phone swipes in headless Edge.
+
+### Session 2: 2026-12-25 → 2026-12-26, phase 3
+- Answered a Windhawk taskbar question (unrelated to the repo; nothing changed).
+- Status check: phases 1 and 2 seen committed on `Main` (708f46d).
+- **Phase 3 built:** font conversion script and fonts; the `ui3d` kit; section content (hero sign, experience letters with floating logos, wall-of-fame captions, tablet screen); HUD labels, hero tagline, About callout and choices, focus controls, contact app with keyboard/gamepad buttons; camera fitting per screen shape; the A11y mirror and live region; real placeholder content files; StatusBadge, FocusControls3D and AboutChoices3D removed.
+- **Fixes found while testing:**
+  - The AR/VR card never appeared: `LinkButtons` didn't forward `onSize`.
+  - Logo overlapped the next frame; the paper looked dull in the dark theme (Panel `glow`); the avatar blocked the focused letter (it now hides).
+  - Phone: wall nameplates overlapped (role and years now on two lines); letter text too small (tighter handheld frame fit, bigger body text); Web/Games text about 7 px (holo text now sized from pixels per metre).
+  - Tablet portrait: the AR/VR card overlapped the video (now hangs from its top).
+  - Tag pills vanished on angled cards (transparent sorting; fixed with renderOrder).
+  - Tab did nothing after entering (focus was lost with the removed Enter button; the loader now focuses `#root`).
+- **Sizes:** app chunk about 420 KB gzipped (fonts are separate files, about 200 KB total).
+- tsc, ESLint, Prettier and the build all pass. The preview server was stopped and port 4173 checked free.
+
+### Session 2 (continued): 2026-12-26, phase 4
+- **Phase 4 built:** office and project-space day/night presets; the FLIP theme blend; the 3D sun/moon coin toggle in the HUD; a clickable desk lamp (lit at night) and light switch; the T key; a theme button in the text version; live system theme when nothing is saved. The hemisphere light and the hologram grid no longer take theme values through `args`.
+- **Tested in headless Edge:** hover label and cursor, coin and lamp clicks, T key, persistence across reload, mid-blend frames (with a 4 s blend), project space and wall of fame in both themes, a rotated phone tap, the text-version button, a rapid double toggle and a toggle during a camera move.
+- **Found while testing:** `themeBlend.ts` and `ThemeBlend.tsx` clashed (Windows ignores case), so the engine became `blendEngine.ts`. The harness was missing Tab support (fixed in phase 3) and doesn't activate buttons with Enter.
+- **Sizes:** app chunk about 423 KB gzipped (+2 KB).
+- tsc, ESLint, Prettier and the build pass. The preview server was stopped and port 4173 checked free.

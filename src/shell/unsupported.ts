@@ -10,14 +10,17 @@ const REASON_TEXT: Record<UnsupportedReason, string> = {
   'context-lost': 'The graphics card stopped responding to the 3D office.',
 }
 
-/** Is the resume actually published? A missing file returns the HTML 404 page, not a PDF. */
-async function resumeAvailable(): Promise<boolean> {
-  try {
-    const res = await fetch(RESUME_URL, { method: 'HEAD', cache: 'no-store' })
-    return res.ok && (res.headers.get('content-type') ?? '').includes('pdf')
-  } catch {
-    return false
-  }
+let resumeCheck: Promise<boolean> | null = null
+
+/**
+ * Is the resume actually published? A missing file returns the HTML 404 page, not a PDF.
+ * Checked once per visit (the popup and the contact tablet both ask).
+ */
+export function resumeAvailable(): Promise<boolean> {
+  resumeCheck ??= fetch(RESUME_URL, { method: 'HEAD', cache: 'no-store' })
+    .then((res) => res.ok && (res.headers.get('content-type') ?? '').includes('pdf'))
+    .catch(() => false)
+  return resumeCheck
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(

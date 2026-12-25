@@ -63,6 +63,27 @@ function experienceFrames(count: number): FrameSlot[] {
   }))
 }
 
+/** Smaller frames above and below the big ones: [y, z, width, height]. */
+const SUPPORTING: [number, number, number, number][] = [
+  [2.62, 3.2, 0.42, 0.34],
+  [2.6, 2.3, 0.36, 0.44],
+  [2.64, 1.2, 0.5, 0.36],
+  [2.6, 0.1, 0.34, 0.42],
+  [2.62, -1.0, 0.46, 0.34],
+  [2.6, -2.1, 0.38, 0.44],
+  [2.64, -3.15, 0.44, 0.36],
+  [0.62, 2.85, 0.4, 0.4],
+  [0.6, 1.55, 0.5, 0.34],
+  [0.62, 0.15, 0.36, 0.42],
+  [0.6, -1.25, 0.48, 0.34],
+  [0.62, -2.6, 0.4, 0.42],
+]
+const supportingFrames: FrameSlot[] = SUPPORTING.map(([y, z, w, h]) => ({
+  position: [FAME_WALL_X, y, z],
+  size: [w, h],
+  normal: [1, 0, 0],
+}))
+
 // ---- Contact ---------------------------------------------------------------------------
 const contactAvatar: Vec3 = [3.4, 0, 2.25]
 const tabletPosition: Vec3 = towards(
@@ -94,18 +115,26 @@ export const officeLayout: Omit<WorldDefinition, 'Component'> = {
     hero: {
       camera: heroCamera,
       avatar: { position: [4.95, 0, -2.9], rotationY: -Math.PI / 2, seated: true },
+      // The "YASH" sign on the east wall behind the desk, facing into the room.
+      content: { position: [ROOM.maxX - 0.05, 2.25, -2.92], rotation: [0, -Math.PI / 2, 0] },
     },
     projects: {
       camera: projectsCamera,
       avatar: { position: [SOFA[0], 0, SOFA[2] + 0.05], rotationY: 0, seated: true },
+      content: { position: [COFFEE_TABLE[0], 1.25, COFFEE_TABLE[2]], rotation: [0, 0, 0] },
     },
     experience: {
       camera: experienceCamera,
       avatar: { position: [-4.9, 0, 2.5], rotationY: Math.PI / 2 + 0.5, seated: false },
+      content: { position: [FAME_WALL_X, 1.6, 0], rotation: [0, Math.PI / 2, 0] },
+      // The experience frames, their nameplates and the frames around them.
+      fit: { width: 6.6, height: 2.7 },
     },
     about: {
       camera: aboutCamera,
       avatar: { position: [SOFA[0], 0, SOFA[2] + 0.05], rotationY: 0, seated: true },
+      // Beside the seated avatar's head, on the camera's right.
+      content: { position: [SOFA[0] + 0.32, 1.42, SOFA[2] + 0.1], rotation: [0, 0, 0] },
     },
     contact: {
       camera: contactCamera,
@@ -113,6 +142,10 @@ export const officeLayout: Omit<WorldDefinition, 'Component'> = {
         position: contactAvatar,
         rotationY: facing(contactAvatar, contactCamera.position),
         seated: false,
+      },
+      content: {
+        position: tabletPosition,
+        rotation: [0, facing(contactAvatar, contactCamera.position), 0],
       },
     },
   },
@@ -123,6 +156,7 @@ export const officeLayout: Omit<WorldDefinition, 'Component'> = {
     web: holoSpace([40, -60, 0]),
   },
   experienceFrames,
+  supportingFrames,
   tablet: {
     position: tabletPosition,
     focus: {

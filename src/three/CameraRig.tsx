@@ -7,9 +7,11 @@ import { activeWorld } from '../config/activeWorld'
 import type { HoloCategory } from '../config/sections'
 import { experience } from '../content/experience'
 import { setIntroSkipper } from '../input/actions'
+import { deviceSignal } from '../shell/device'
 import { reducedMotionSignal } from '../shell/motion'
 import { useNavStore, type NavSnapshot } from '../state/nav'
 import { useAppStore } from '../state/store'
+import { FIT_PAD_X, FIT_PAD_Y, holoFitBox } from './holoSpaces/layout'
 import { rigState } from './rigState'
 import type { CameraPose } from './worlds/types'
 
@@ -21,9 +23,28 @@ const MAX_FOV = 80
 const COOLDOWN_MS = 300
 /** How far the idle parallax moves the camera (metres). */
 const PARALLAX = 0.12
-/** Distance from a focused experience frame. */
-const FRAME_DISTANCE = 1.95
+/** Room beside a focused experience frame for its 3D logo (metres, on the viewer's right). */
+const LOGO_SPACE = 0.36
 const VISITED_KEY = 'office-visited'
+
+/** The current screen shape and field of view; poses that frame an area depend on them. */
+const viewport = {
+  aspect: deviceSignal.get().width / Math.max(1, deviceSignal.get().height),
+}
+
+/** Narrow screens (tablets in portrait) keep the same horizontal view by widening the FOV. */
+function fovFor(aspect: number): number {
+  if (aspect >= WIDE_ASPECT) return BASE_FOV
+  const half = Math.tan(MathUtils.degToRad(BASE_FOV / 2)) * (WIDE_ASPECT / aspect)
+  return Math.min(MAX_FOV, MathUtils.radToDeg(2 * Math.atan(half)))
+}
+
+/** How far from an area of this size the camera must be to show all of it. */
+function fitDistance(width: number, height: number, padX = FIT_PAD_X, padY = FIT_PAD_Y): number {
+  const { aspect } = viewport
+  const halfTan = Math.tan(MathUtils.degToRad(fovFor(aspect) / 2))
+  return Math.max((height * padY) / (2 * halfTan), (width * padX) / (2 * halfTan * aspect))
+}
 
 interface Pose {
   position: Vector3
@@ -37,19 +58,50 @@ const toPose = (pose: CameraPose): Pose => ({
   target: new Vector3(...pose.target),
 })
 
-/** The camera pose for a place in the tour. */
+/** The camera pose for a place in the tour. Framed areas fit the current screen shape. */
 function poseFor({ section, focus }: Spot): Pose {
-  if (focus?.type === 'holo') return toPose(activeWorld.holoSpaces[focus.category].camera)
+  if (focus?.type === 'holo') {
+    // Look straight at the space's content, close enough to fill the screen.
+    const box = holoFitBox(focus.category, viewport.aspect)
+    const target = new Vector3(...activeWorld.holoSpaces[focus.category].origin).add(
+      new Vector3(...box.center),
+    )
+    return { position: target.clone().setZ(target.z + fitDistance(box.width, box.height)), target }
+  }
   if (focus?.type === 'tablet') return toPose(activeWorld.tablet.focus)
   if (focus?.type === 'frame') {
     const slot = activeWorld.experienceFrames(experience.length)[focus.index]
     if (slot) {
+      // Frame the letter, its nameplate and the logo floating on the viewer's right.
+      const [w, h] = slot.size
+      const normal = new Vector3(...slot.normal)
+      const right = new Vector3(normal.z, 0, -normal.x)
+      // Phones have little height to spare: the letter gets as much of it as the HUD allows,
+      // sitting a little low to clear the counter at the top (nothing is kept for the nameplate).
+      const handheld = deviceSignal.get().deviceClass === 'handheld'
       const target = new Vector3(...slot.position)
-      const position = target.clone().addScaledVector(new Vector3(...slot.normal), FRAME_DISTANCE)
-      return { position, target }
+        .addScaledVector(right, LOGO_SPACE / 2)
+        .add(new Vector3(0, handheld ? 0.05 : -0.08, 0))
+      const distance = handheld
+        ? fitDistance(w + 0.08 + LOGO_SPACE, h + 0.12, 1.08, 1.2)
+        : fitDistance(w + 0.12 + LOGO_SPACE, h + 0.4)
+      return { position: target.clone().addScaledVector(normal, distance), target }
     }
   }
-  return toPose(activeWorld.anchors[section].camera)
+  const anchor = activeWorld.anchors[section]
+  const pose = toPose(anchor.camera)
+  if (anchor.fit) {
+    // Slide along the line of sight until the area fits (within reason).
+    const authored = pose.position.distanceTo(pose.target)
+    const distance = MathUtils.clamp(
+      fitDistance(anchor.fit.width, anchor.fit.height),
+      authored * 0.6,
+      authored * 1.6,
+    )
+    const back = pose.position.clone().sub(pose.target).setLength(distance)
+    pose.position.copy(pose.target).add(back)
+  }
+  return pose
 }
 
 /** Places that share a camera pose share a key; the camera only moves when the key changes. */
@@ -277,25 +329,25 @@ export function CameraRig() {
     const current = pose.current
     if (!current) return
     const camera = state.camera as PerspectiveCamera
+    const nav = useNavStore.getState()
 
-    // Narrow screens (tablets in portrait) keep the same horizontal view by widening the FOV.
-    const aspect = state.size.width / state.size.height
-    const fov =
-      aspect >= WIDE_ASPECT
-        ? BASE_FOV
-        : Math.min(
-            MAX_FOV,
-            MathUtils.radToDeg(
-              2 * Math.atan((Math.tan(MathUtils.degToRad(BASE_FOV / 2)) * WIDE_ASPECT) / aspect),
-            ),
-          )
+    const aspect = state.size.width / Math.max(1, state.size.height)
+    const fov = fovFor(aspect)
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
+    if (Math.abs(aspect - viewport.aspect) > 0.005) {
+      // The screen changed shape (resize, phone turned): re-frame the current view in place.
+      viewport.aspect = aspect
+      if (!active && nav.mode === 'tour') {
+        const next = poseFor(nav)
+        current.position.copy(next.position)
+        current.target.copy(next.target)
+      }
+    }
 
     // Idle parallax: mouse only, never with reduced motion, smaller when focused on something.
-    const nav = useNavStore.getState()
     const allowed = nav.mode === 'tour' && !isCoarsePointer && !reducedMotionSignal.get()
     const amount = nav.focus ? PARALLAX * 0.25 : PARALLAX
     easing.damp3(

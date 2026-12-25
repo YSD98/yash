@@ -13,7 +13,7 @@ import { enterFullscreen, fullscreenSupported, isIOSPhone, isStandalone } from '
 import { reducedMotionSignal } from '../shell/motion'
 import { initialQualityReason, qualitySignal, setQuality } from '../shell/quality'
 import { checkSupport } from '../shell/support'
-import { themeSignal, toggleTheme } from '../shell/theme'
+import { followSystemTheme, themeSignal, toggleTheme } from '../shell/theme'
 import { showUnsupported } from '../shell/unsupported'
 import { loaderBus } from './bus'
 import { createLog, type LogLine } from './log'
@@ -91,6 +91,7 @@ async function boot() {
     { maxParticles: device.isHandheld ? 700 : 1400, reduceMotion },
   )
   themeSignal.subscribe(() => particles.refreshColors())
+  followSystemTheme()
 
   let releaseTimer = 0
   const trackPointer = (event: PointerEvent) => {
@@ -342,6 +343,13 @@ async function boot() {
       if (deviceSignal.get().isHandheld && fullscreenSupported()) void enterFullscreen()
       loaderBus.entered.set(true)
       loaderEl.classList.add('is-leaving')
+      // The Enter button is about to go: hand focus to the app, so the next Tab lands in the
+      // app's text version instead of falling off the end of the page with the loader.
+      const appRoot = document.getElementById('root')
+      if (appRoot) {
+        appRoot.tabIndex = -1
+        appRoot.focus({ preventScroll: true })
+      }
       document.removeEventListener('keydown', onKey)
       window.setTimeout(() => {
         particles.destroy()

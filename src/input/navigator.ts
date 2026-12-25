@@ -1,8 +1,9 @@
 import { HOLO_CATEGORIES, SECTIONS, type HoloCategory, type SectionId } from '../config/sections'
 import { aboutChoices } from '../content/about'
 import { experience } from '../content/experience'
-import { projects, slideCount } from '../content/projects'
+import { primaryLink, projects, slideCount } from '../content/projects'
 import type { FrameFocus, HoloFocus, NavSnapshot } from '../state/nav'
+import { getTabletButtons } from './tabletButtons'
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -51,6 +52,15 @@ const openLink = (link: string | undefined): NavResult | null =>
 
 /** Works out the new state for an action, or null when the action does nothing here. */
 export function navigate(state: NavSnapshot, action: Action): NavResult | null {
+  const result = interpret(state, action)
+  // Arriving in a view starts its conversation afresh (About shows the greeting again).
+  if (result?.patch.section && result.patch.section !== state.section) {
+    result.patch.answer = null
+  }
+  return result
+}
+
+function interpret(state: NavSnapshot, action: Action): NavResult | null {
   if (action.type === 'goto') {
     if (state.section === action.section && !state.focus) return null
     return { patch: { section: action.section, focus: null } }
@@ -60,8 +70,28 @@ export function navigate(state: NavSnapshot, action: Action): NavResult | null {
   const { focus } = state
   if (focus?.type === 'holo') return inHoloSpace(focus, action)
   if (focus?.type === 'frame') return inFrame(focus, action)
-  if (focus?.type === 'tablet') return action.type === 'back' ? { patch: { focus: null } } : null
+  if (focus?.type === 'tablet') return onTablet(state, action)
   return inSection(state, action)
+}
+
+/** The tablet in the visitor's hands: arrows move between its buttons, select presses one. */
+function onTablet(state: NavSnapshot, action: Action): NavResult | null {
+  if (action.type === 'back') return { patch: { focus: null } }
+  const buttons = getTabletButtons()
+  const move = (index: number): NavResult | null =>
+    index >= 0 && index < buttons.length && index !== state.tabletIndex
+      ? { patch: { tabletIndex: index } }
+      : null
+  if (action.type === 'direction') {
+    return move(state.tabletIndex + (action.dir === 'down' || action.dir === 'right' ? 1 : -1))
+  }
+  if (action.type === 'highlight') return move(action.index)
+  if (action.type === 'select') {
+    const button = buttons[state.tabletIndex]
+    if (button?.href) return { patch: {}, open: button.href }
+    if (button?.goto) return { patch: { focus: null, section: button.goto } }
+  }
+  return null
 }
 
 /** Inside a hologram space: next/prev walk the items (and web slides); past either end, back to the hub. */
@@ -95,7 +125,7 @@ function inHoloSpace(focus: HoloFocus, action: Action): NavResult | null {
     }
     return toHub(categoryIndex)
   }
-  if (action.type === 'select') return openLink(items[focus.index]?.link)
+  if (action.type === 'select') return openLink(primaryLink(items[focus.index]))
   if (action.type === 'back') return toHub(categoryIndex)
   return null
 }
@@ -137,7 +167,7 @@ function inSection(state: NavSnapshot, action: Action): NavResult | null {
       if (section === 'projects') return dive(HOLO_CATEGORIES[state.hubIndex])
       if (section === 'experience') return focusFrame(state.frameIndex)
       if (section === 'about') return choose(state, state.choiceIndex)
-      if (section === 'contact') return { patch: { focus: { type: 'tablet' } } }
+      if (section === 'contact') return takeTablet()
       return null
     case 'pick':
       if (section === 'projects') return dive(HOLO_CATEGORIES[action.index])
@@ -151,7 +181,7 @@ function inSection(state: NavSnapshot, action: Action): NavResult | null {
     case 'choose':
       return section === 'about' ? choose(state, action.index) : null
     case 'takeTablet':
-      return section === 'contact' ? { patch: { focus: { type: 'tablet' } } } : null
+      return section === 'contact' ? takeTablet() : null
     case 'highlight':
       return highlight(state, action.index)
     default:
@@ -198,6 +228,8 @@ function focusFrame(index: number): NavResult | null {
   return { patch: { focus: { type: 'frame', index }, frameIndex: index } }
 }
 
+const takeTablet = (): NavResult => ({ patch: { focus: { type: 'tablet' }, tabletIndex: 0 } })
+
 function choose(state: NavSnapshot, index: number): NavResult | null {
   const choice = aboutChoices[index]
   if (!choice) return null
@@ -205,7 +237,7 @@ function choose(state: NavSnapshot, index: number): NavResult | null {
   if (choice.ends) {
     return { patch: { asked, choiceIndex: index, section: 'contact', focus: null } }
   }
-  return { patch: { asked, choiceIndex: index }, cooldown: ITEM_COOLDOWN }
+  return { patch: { asked, choiceIndex: index, answer: choice.id }, cooldown: ITEM_COOLDOWN }
 }
 
 /** Moves the highlight of the current view to `index`, if it exists. */

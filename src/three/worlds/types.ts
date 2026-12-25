@@ -15,6 +15,27 @@ export interface AvatarSpot {
   seated: boolean
 }
 
+/** Where a view's 3D content sits, and which way it faces (rotation in radians). */
+export interface ContentAnchor {
+  position: Vec3
+  rotation: Vec3
+}
+
+/** One view's anchors (plan §4.3). */
+export interface SectionAnchor {
+  camera: CameraPose
+  avatar: AvatarSpot
+  /** hero: the wall sign · projects: the hologram · experience: the wall · about: the
+   * speech callout, beside the avatar's head · contact: the tablet. */
+  content: ContentAnchor
+  /**
+   * Optional: the area (metres, around the camera target) the view must show. The camera
+   * then moves along its line of sight to frame it on every screen shape, instead of
+   * staying at its authored distance.
+   */
+  fit?: { width: number; height: number }
+}
+
 /** A picture frame on a wall. `normal` points out of the wall, towards the viewer. */
 export interface FrameSlot {
   position: Vec3
@@ -34,13 +55,15 @@ export interface WorldDefinition {
   Component: ComponentType
   /** The door intro: the camera starts here, then passes through these points. */
   intro: { start: CameraPose; through: Vec3[] }
-  anchors: Record<SectionId, { camera: CameraPose; avatar: AvatarSpot }>
+  anchors: Record<SectionId, SectionAnchor>
   /** The hologram category icons over the coffee table; the camera dives into them. */
   hubIcons: Record<HoloCategory, Vec3>
   /** The three project spaces, far from the office in the same scene. */
   holoSpaces: Record<HoloCategory, { origin: Vec3; camera: CameraPose }>
   /** Wall-of-fame slots for experience frames, in content order. */
   experienceFrames: (count: number) => FrameSlot[]
+  /** The smaller frames around them (education, awards, photos), in content order. */
+  supportingFrames: FrameSlot[]
   /** The tablet the avatar holds out in Contact, and the close-up when the visitor takes it. */
   tablet: { position: Vec3; focus: CameraPose }
 }

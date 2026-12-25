@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useProgress } from '@react-three/drei'
+import { A11yMirror } from './app/A11yMirror'
 import { DebugOverlay } from './app/DebugOverlay'
 import { ErrorBoundary } from './app/ErrorBoundary'
-import { StatusBadge } from './app/StatusBadge'
 import { InputController } from './input/InputController'
 import { loaderBus } from './loader/bus'
 import { flags } from './shell/flags'
@@ -24,7 +24,7 @@ export default function App() {
       <InputController />
       <Experience />
       {flags.debug && <DebugOverlay />}
-      <StatusBadge />
+      <A11yMirror />
     </ErrorBoundary>
   )
 }

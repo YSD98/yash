@@ -6,9 +6,9 @@ import type { Group } from 'three'
 import { toggleFullscreen } from '../../shell/fullscreen'
 import { useAppStore } from '../../state/store'
 import { tokens } from '../../theme/tokens'
+import { CORNER_BUTTON, cornerButtonPosition } from './hudLayout'
 
-const RADIUS = 22
-const MARGIN = 18
+const RADIUS = CORNER_BUTTON.radius
 const BAR = 2.6
 const ARM = 7
 
@@ -65,7 +65,7 @@ export function FullscreenButton3D() {
   return (
     <group
       ref={group}
-      position={[size.width / 2 - RADIUS - MARGIN, size.height / 2 - RADIUS - MARGIN, 0]}
+      position={cornerButtonPosition(size, 0)}
       onPointerOver={(event) => {
         event.stopPropagation()
         setHovered(true)

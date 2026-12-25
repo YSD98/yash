@@ -7,9 +7,12 @@ import { tokens } from '../theme/tokens'
 import { AvatarStandIn } from './avatar/AvatarStandIn'
 import { CameraRig } from './CameraRig'
 import { remappedPointerEvents } from './events'
+import { FontPreload } from './FontPreload'
 import { HoloSpaces } from './holoSpaces/HoloSpaces'
 import { HudLayer } from './hud/HudLayer'
 import { SceneReady } from './SceneReady'
+import { SectionContent } from './sections/SectionContent'
+import { ThemeBlendDriver } from './theme/ThemeBlend'
 
 const World = activeWorld.Component
 
@@ -39,12 +42,15 @@ export default function Experience() {
       <color attach="background" args={[tokens[theme].bg]} />
 
       <Suspense fallback={null}>
+        <FontPreload />
         <World />
+        <SectionContent />
         <HoloSpaces />
         <AvatarStandIn />
         <SceneReady />
       </Suspense>
 
+      <ThemeBlendDriver />
       <CameraRig />
       <HudLayer />
     </Canvas>

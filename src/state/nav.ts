@@ -24,6 +24,10 @@ export interface NavSnapshot {
   choiceIndex: number
   /** Ids of the About questions already asked. */
   asked: readonly string[]
+  /** The About question being answered in the speech callout (null: the greeting). */
+  answer: string | null
+  /** Highlighted button on the contact tablet (keyboard and gamepad). */
+  tabletIndex: number
 }
 
 /** waiting: behind the loader. intro: the door sequence. tour: free navigation. */
@@ -46,6 +50,8 @@ export const initialSnapshot: NavSnapshot = {
   frameIndex: 0,
   choiceIndex: 0,
   asked: [],
+  answer: null,
+  tabletIndex: 0,
 }
 
 /**

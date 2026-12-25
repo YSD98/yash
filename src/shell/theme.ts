@@ -27,6 +27,27 @@ export function setTheme(theme: Theme, persist = true) {
   themeSignal.set(theme)
 }
 
+/** The visitor's saved choice, if any. */
+function storedTheme(): Theme | null {
+  try {
+    const value = localStorage.getItem(THEME_STORAGE_KEY)
+    return value === 'light' || value === 'dark' ? value : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Until the visitor picks a theme, follow the system's light/dark setting live (the start
+ * value already comes from it, in index.html). A choice made here is not saved.
+ */
+export function followSystemTheme() {
+  const query = matchMedia('(prefers-color-scheme: light)')
+  query.addEventListener('change', (event) => {
+    if (storedTheme() === null) setTheme(event.matches ? 'light' : 'dark', false)
+  })
+}
+
 export function toggleTheme() {
   setTheme(themeSignal.get() === 'dark' ? 'light' : 'dark')
 }

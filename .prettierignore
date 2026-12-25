@@ -4,3 +4,4 @@ MyModel
 package-lock.json
 *.md
 .tmp
+src/assets/fonts
